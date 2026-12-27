@@ -3,6 +3,7 @@ const fs = require('fs-extra');
 const directoriesToCopy = [
 	{ source: 'src/views', destination: 'dist/views' },
 	{ source: 'src/public', destination: 'dist/public' },
+	{ source: 'src/seed/images', destination: 'dist/seed/images' },
 ];
 
 async function copyDirectories() {

@@ -6,11 +6,12 @@
   "scripts": {
     "start": "ts-node src/server.ts",
     "start:dev": "nodemon --exec ts-node src/server.ts",
+    "seed": "ts-node src/seed/content.ts",
     "train": "nodemon --exec ts-node src/train.js",
     "build": "tsc && node extra.js",
     "start:prod": "node dist/server.js",
     "dev": "nodemon train.js",
-    "test": "node -r ts-node/register --test test/admin-auth.test.ts && node -r ts-node/register --test test/upload.test.ts"
+    "test": "node -r ts-node/register --test test/admin-auth.test.ts && node -r ts-node/register --test test/upload.test.ts && node -r ts-node/register --test test/seed.test.ts"
   },
   "author": "MIT",
   "license": "ISC",
