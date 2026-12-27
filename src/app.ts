@@ -13,6 +13,7 @@ import ConnectMongoDB from 'connect-mongodb-session';
 import { T } from './libs/types/common';
 import routerAdmin from "./router-admin";
 import router from "./router";
+import serveUploads from "./libs/utils/serve-uploads";
 import { Server as SocketIOServer } from "socket.io";
 import http from 'http';
 
@@ -26,7 +27,7 @@ const store = new MongoDBStore({
 const app = express();
 console.log('__dirname', __dirname);
 app.use(express.static(path.join(__dirname, 'public'))); //
-app.use("/uploads", express.static(path.join(process.cwd(), 'uploads'))) //
+app.use("/uploads", serveUploads(path.join(process.cwd(), 'uploads')));
 app.use(express.urlencoded({ extended: true })); //
 app.use(express.json()); // rest api
 app.use(cors({

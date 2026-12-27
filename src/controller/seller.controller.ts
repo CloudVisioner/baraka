@@ -46,6 +46,16 @@ sellerController.getLogin = (req: Request, res: Response) => {
 };
 
 
+// Only the very first admin can sign up. Checked before the upload, so a refused request saves no file.
+sellerController.allowFirstSellerOnly = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        if (!(await memberService.hasSeller())) return next();
+    } catch (err) {
+        console.log('Error, allowFirstSellerOnly:', err);
+    }
+    res.send(`<script>alert("${Message.CREATE_FAILED}"); window.location.replace('/admin/login') </script>`);
+};
+
 sellerController.processSignup = async (req: AdminRequest, res: Response) => { // Handles the req, async (await) waiting the tasks until they are finished
     try {
         console.log('processSignup');

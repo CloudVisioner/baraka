@@ -15,6 +15,7 @@ routerAdmin
 routerAdmin
 .get("/signup", restaurantController.getSignup)
 .post("/signup", 
+  restaurantController.allowFirstSellerOnly, // before the upload
   makeUploader("members").single("memberImage"), //middleware
   restaurantController.processSignup) 
 
@@ -32,7 +33,10 @@ routerAdmin.post("/product/create",
     makeUploader("products").array("productImages", 5), // for form data receiving
     productController.createNewProduct
 );
-routerAdmin.post("/product/:id", productController.updateChosenProduct) // id - Url variable
+routerAdmin.post("/product/:id",
+    restaurantController.verifyRestaurant,
+    productController.updateChosenProduct
+); // id - Url variable
 
 /* Users */
 routerAdmin.get("/user/all", restaurantController.verifyRestaurant, restaurantController.getUsers);

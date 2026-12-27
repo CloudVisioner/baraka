@@ -23,6 +23,9 @@ export enum Message {
   NEGATIVE_PRICE = "Product price cannot be negative!",
   NEGATIVE_COUNT = "Product count cannot be negative!",
   NEGATIVE_PAGE_COUNT = "Page count cannot be negative!",
+  INVALID_IMAGE = "Only JPG, PNG or WEBP images are allowed!",
+  IMAGE_TOO_LARGE = "Each image must be 5 MB or smaller!",
+  UPLOAD_FAILED = "Upload failed, please try again!",
 }
 
 class Errors extends Error {

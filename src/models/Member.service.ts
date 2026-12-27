@@ -138,6 +138,10 @@ class MemberService {
 
   /** SSR */
 
+  public async hasSeller(): Promise<boolean> {
+    return !!(await this.memberModel.exists({ memberType: MemberType.SELLER }));
+  }
+
   public async processSignup(input: MemberInput): Promise<Member> {
     const exist = await this.memberModel
       .findOne({ memberType: MemberType.SELLER })

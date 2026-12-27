@@ -19,6 +19,10 @@ const memberController: T = {};
 const memberService = new MemberService();
 const authService = new AuthService();
 
+// The only fields a visitor may set. memberType, memberStatus, memberPoints (and $set etc.) are dropped.
+const pick = (body: any, keys: string[]): any =>
+  Object.fromEntries(keys.filter((key) => body?.[key] !== undefined).map((key) => [key, body[key]]));
+
 //REACT
 
 memberController.getRestaurant = async (req: Request, res: Response) => {
@@ -39,7 +43,7 @@ memberController.signup = async (req: Request, res: Response) => {
   // Handles the req, async (await) waiting the tasks until they are finished
   try {
     console.log("singup");
-    const input: MemberInput = req.body,
+    const input: MemberInput = pick(req.body, ["memberNick", "memberPhone", "memberPassword"]),
       result: Member = await memberService.signup(input);
     const token = await authService.createToken(result);
 
@@ -105,7 +109,9 @@ memberController.getMemberDetail = async (
 memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("updateMember");
-    const input: MemberUpdateInput = req.body;
+    const input: MemberUpdateInput = pick(req.body, [
+      "memberNick", "memberPhone", "memberAddress", "memberDesc", "memberImage",
+    ]);
     if (req.file) {
       const uploadsBasePath = path.join(process.cwd(), 'uploads');
       const relativePath = path.relative(uploadsBasePath, req.file.path);

@@ -10,7 +10,7 @@
     "build": "tsc && node extra.js",
     "start:prod": "node dist/server.js",
     "dev": "nodemon train.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node -r ts-node/register --test test/admin-auth.test.ts && node -r ts-node/register --test test/upload.test.ts"
   },
   "author": "MIT",
   "license": "ISC",
