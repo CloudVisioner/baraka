@@ -1,6 +1,7 @@
-# Builds the production image and pushes it to GitHub Container Registry.
-# The server only pulls it. Runs on a push to master, or by hand (Actions tab).
-name: Publish image
+# Tests the backend, then builds the production image and pushes it to GitHub Container Registry (GHCR).
+# The server only pulls it. Runs on a push to master, or by hand (Actions tab -> Run workflow).
+# Image: ghcr.io/cloudvisioner/baraka-backend  (tags: latest and the commit id)
+name: Publish backend image
 
 on:
   push:
@@ -12,7 +13,28 @@ permissions:
   packages: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      - run: yarn test
+        env:
+          MONGO_URL: mongodb://127.0.0.1:27017/baraka_test
+
   publish:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -29,7 +51,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/cloudvisioner/baraka-api:latest
-            ghcr.io/cloudvisioner/baraka-api:${{ github.sha }}
+            ghcr.io/cloudvisioner/baraka-backend:latest
+            ghcr.io/cloudvisioner/baraka-backend:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

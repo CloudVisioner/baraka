@@ -1,0 +1,14 @@
+# ONLY for the very first certificate, when /etc/letsencrypt/live/baraka.best does not exist yet.
+# Install it as /etc/nginx/sites-available/baraka.best, get the certificate, then replace it with deploy/nginx/baraka.best.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name baraka.best www.baraka.best;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+    location / {
+        return 404;
+    }
+}

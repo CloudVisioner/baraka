@@ -1,0 +1,45 @@
+# PRODUCTION for Baraka on the shared server: web (React build) + api (Express). No Mongo container: the database is MongoDB Atlas.
+# Lives in /opt/baraka. Always use the project name:  docker compose -p baraka -f docker-compose.prod.yml ...
+# Secrets are NOT here: they are in /etc/baraka/backend.env (chmod 600, template: deploy/backend.env.template).
+# Images are built by GitHub Actions and only PULLED here. If the GHCR packages are private, log in once with
+# a separate docker config that belongs to Baraka only:  docker --config /etc/baraka/docker login ghcr.io
+name: baraka
+
+x-common: &common
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  api:
+    <<: *common
+    image: ghcr.io/cloudvisioner/baraka-backend:${BARAKA_API_TAG:-latest}
+    container_name: baraka-api
+    env_file:
+      - ${BARAKA_ENV_FILE:-/etc/baraka/backend.env}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:5201:3000"
+    volumes:
+      - uploads:/app/uploads
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+
+  web:
+    <<: *common
+    image: ghcr.io/cloudvisioner/baraka-web:${BARAKA_WEB_TAG:-latest}
+    container_name: baraka-web
+    ports:
+      - "127.0.0.1:5200:80"
+    mem_limit: 128m
+
+volumes:
+  uploads:

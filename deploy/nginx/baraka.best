@@ -1,0 +1,92 @@
+# /etc/nginx/sites-available/baraka.best  (Baraka only: baraka.best + www.baraka.best)
+#   web container  -> 127.0.0.1:5200  (React build)
+#   api container  -> 127.0.0.1:5201  (Express, admin panel, uploads, socket.io)
+# Certificate: certbot webroot /var/www/acme. Needs: ssl_certificate files below to exist (see deploy steps).
+
+# ---- http: certbot challenge, everything else goes to https on the main domain ----
+server {
+    listen 80;
+    listen [::]:80;
+    server_name baraka.best www.baraka.best;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+    location / {
+        return 301 https://baraka.best$request_uri;
+    }
+}
+
+# ---- https: www -> main domain ----
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.baraka.best;
+
+    ssl_certificate     /etc/letsencrypt/live/baraka.best/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/baraka.best/privkey.pem;
+
+    return 301 https://baraka.best$request_uri;
+}
+
+# ---- https: the site ----
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name baraka.best;
+
+    ssl_certificate     /etc/letsencrypt/live/baraka.best/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/baraka.best/privkey.pem;
+
+    # Images are limited to 5 MB by the app; the rest is the form text.
+    client_max_body_size 8m;
+
+    add_header Strict-Transport-Security "max-age=15552000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # The API needs these to know the request came over https (secure cookies) and from which visitor.
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # 1. socket.io (websocket upgrade)
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:5201;
+        # a location with its own proxy_set_header does not inherit the ones above, so they are repeated here
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        "upgrade";
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # 2. API, admin panel, uploaded files (login cookies and the admin session pass through unchanged)
+    location ~ ^/(member|product|order|event|admin|uploads)(/|$) {
+        proxy_pass http://127.0.0.1:5201;
+        proxy_read_timeout 60s;
+        proxy_request_buffering on;
+    }
+
+    # 3. Static files: the React build first; a file it does not have (admin css/js/images) is asked from the API
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|webp|webm|mp4|wav)$ {
+        proxy_pass http://127.0.0.1:5200;
+        proxy_intercept_errors on;
+        error_page 404 = @api;
+        expires 7d;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location @api {
+        proxy_pass http://127.0.0.1:5201;
+    }
+
+    # 4. The React app (index.html for every other address)
+    location / {
+        proxy_pass http://127.0.0.1:5200;
+    }
+}

@@ -61,7 +61,7 @@ Request path: **router, then controller, then service, then Mongoose model**. Co
 
 | Area | Endpoints |
 | --- | --- |
-| Members | `POST /member/signup`, `POST /member/login`, `POST /member/logout`, `GET /member/detail`, `POST /member/update` (with avatar), `GET /member/top-users`, `GET /member/restaurant` |
+| Members | `POST /member/signup`, `POST /member/login`, `POST /member/logout`, `GET /member/detail`, `POST /member/update` (with avatar), `GET /member/top-users`, `GET /member/seller` (the old `/member/restaurant` still answers) |
 | Products | `GET /product/all` (search, type, order, page, limit), `GET /product/:id` |
 | Orders | `POST /order/create`, `GET /order/all`, `POST /order/update` (receipt upload) |
 | Events | `GET /event/all`, `GET /event/:id` |
@@ -87,7 +87,7 @@ PAUSE ──(receipt uploaded)──> PENDING ──(admin approves)──> PROC
 
 **Customer login**: `POST /member/login` returns the member and sets the `accessToken` cookie. Protected routes read that cookie (`verifyAuth`); the book detail route uses an optional check so views can be counted for logged-in members.
 
-**Admin login**: `/admin/login` creates a server-side session stored in MongoDB (6 h). Every `/admin` page and action goes through `verifyRestaurant`.
+**Admin login**: `/admin/login` creates a server-side session stored in MongoDB (6 h). Every `/admin` page and action goes through `verifySeller`.
 
 **Uploads**: the file is read into memory, its type is detected from its bytes, and only then it is written to `uploads/<folder>/<uuid>.<ext>`. Files are served from `/uploads` with the detected content type and `nosniff`.
 
@@ -139,21 +139,22 @@ yarn build         # tsc into dist/, then copies views, public files and seed im
 yarn start:prod    # node dist/server.js
 ```
 
-**Docker (how the live site runs).** Pushing to `master` runs [.github/workflows/publish.yml](./.github/workflows/publish.yml), which builds the image and pushes it to GitHub Container Registry (`ghcr.io/cloudvisioner/baraka-api`). The server never builds; it only pulls and restarts:
+**Docker (how the live site runs).** Pushing to `master` runs [.github/workflows/publish.yml](./.github/workflows/publish.yml): it runs the tests against a throw-away MongoDB, then builds the image and pushes it to GitHub Container Registry (`ghcr.io/cloudvisioner/baraka-backend`; the storefront repo publishes `baraka-web`). The server never builds; it only pulls and restarts, using [docker-compose.prod.yml](./docker-compose.prod.yml) (project name `baraka`, web on `127.0.0.1:5200`, API on `127.0.0.1:5201`, uploads in a named volume):
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose -p baraka -f docker-compose.prod.yml pull
+docker compose -p baraka -f docker-compose.prod.yml up -d
 ```
 
-The compose file lives on the server, not in this repository. It runs the API (listening on `PORT`, 3000 inside the container) next to the storefront image, keeps uploads in a named volume, and reads its secrets from an env file stored **outside** the project on the server (`MONGO_URL`, `SESSION_SECRET`, `SECRET_TOKEN`). Seed on the server with a dry run first, then confirm (the seed refuses a non-local database without `--confirm-live`):
+Secrets are read from an env file stored **outside** the project on the server (`/etc/baraka/backend.env`); [deploy/backend.env.template](./deploy/backend.env.template) lists the variables with placeholders. In production the app refuses to start if `MONGO_URL`, `SESSION_SECRET` or `SECRET_TOKEN` is missing or if the database is a local one (production uses MongoDB Atlas). Login cookies are `Secure` and `SameSite=Lax`, the app trusts nginx's `X-Forwarded-*` headers, and CORS only allows `FRONTEND_URL` (default `https://baraka.best` and `https://www.baraka.best`).
+
+The seed refuses a non-local database without `--confirm-live`; run it on the server with a dry run first:
 
 ```bash
-docker compose exec api node dist/seed/content.js --dry-run
-docker compose exec api node dist/seed/content.js --confirm-live
+docker compose -p baraka -f docker-compose.prod.yml exec api node dist/seed/content.js --dry-run
 ```
 
-A reverse proxy in front sends `/member`, `/product`, `/order`, `/event`, `/admin`, `/uploads` and `/socket.io` to the API and everything else to the storefront; see [nginx/baraka.conf](./nginx/baraka.conf).
+The server's nginx sends `/member`, `/product`, `/order`, `/event`, `/admin`, `/uploads` and `/socket.io` to the API and everything else to the storefront; see [deploy/nginx/baraka.best](./deploy/nginx/baraka.best).
 
 ## Security notes
 
