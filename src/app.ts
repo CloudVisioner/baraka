@@ -16,6 +16,7 @@ import router from "./router";
 import serveUploads from "./libs/utils/serve-uploads";
 import { Server as SocketIOServer } from "socket.io";
 import http from 'http';
+import { corsOrigin, cookieSecurity, isProduction } from "./libs/runtime";
 
 const MongoDBStore = ConnectMongoDB(session); // configuration - set up
 const store = new MongoDBStore({
@@ -25,6 +26,8 @@ const store = new MongoDBStore({
 
 /** 1-ENTRANCE **/ // middlewares DP
 const app = express();
+// nginx terminates https and talks plain http to the app: trust its X-Forwarded-* headers (secure cookies, client ip)
+if (isProduction()) app.set("trust proxy", 1);
 console.log('__dirname', __dirname);
 app.use(express.static(path.join(__dirname, 'public'))); //
 app.use("/uploads", serveUploads(path.join(process.cwd(), 'uploads')));
@@ -32,7 +35,7 @@ app.use(express.urlencoded({ extended: true })); //
 app.use(express.json()); // rest api
 app.use(cors({
     credentials: true,
-    origin: true,
+    origin: corsOrigin,
 }))
 app.use(cookieParser()); //
 
@@ -46,10 +49,12 @@ const sessionMiddleware = session({
     secret: String(process.env.SESSION_SECRET),
     cookie: {
         maxAge: 1000 * 3600 * 6, //6h 
+        httpOnly: true,
+        ...cookieSecurity(),
     },
     store: store,
     resave: true,
-    saveUninitialized: true,
+    saveUninitialized: false, // no session row for every anonymous visitor
 });
 
 app.use(sessionMiddleware as any);
@@ -76,7 +81,7 @@ app.use("/", router);
 const server = http.createServer(app);
 const io = new SocketIOServer(server, {
     cors: {
-        origin: true,
+        origin: corsOrigin,
         credentials: true,
     },
 });

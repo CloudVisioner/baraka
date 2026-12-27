@@ -9,7 +9,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "src/train.js"],
+  "include": ["src/**/*.ts"],
   "exclude": ["node_modules"]
 }
 

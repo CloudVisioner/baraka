@@ -33,7 +33,14 @@ if (!process.env.MONGO_URL) {
 }
 
 import mongoose from "mongoose";
+import { productionProblems } from "./libs/runtime";
 import server from "./app";
+
+const problems = productionProblems();
+if (problems.length) {
+  problems.forEach((problem) => console.error("ERROR:", problem));
+  process.exit(1);
+}
 
 mongoose
   .connect(process.env.MONGO_URL as string, {})

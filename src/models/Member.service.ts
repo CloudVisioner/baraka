@@ -23,7 +23,7 @@ class MemberService {
 
   /** SPA */
 
-  public async getRestaurant(): Promise<Member> {
+  public async getSeller(): Promise<Member> {
     const result = await this.memberModel
       .findOne({ memberType: MemberType.SELLER }) // find mem res where type equals to res
       .lean() // cahanging js objects

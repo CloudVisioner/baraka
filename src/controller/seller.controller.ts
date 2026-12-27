@@ -156,7 +156,7 @@ sellerController.checkAuthSession = async (req: AdminRequest, res: Response) => 
 
 };
 
-sellerController.verifyRestaurant = (req: AdminRequest, res: Response, next: NextFunction) => {
+sellerController.verifySeller = (req: AdminRequest, res: Response, next: NextFunction) => {
 
         if(req.session?.member?.memberType === MemberType.SELLER) { // filter
             req.member = req.session.member; // 

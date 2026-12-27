@@ -13,6 +13,7 @@ import Errors, { HttpCode, Message } from "../libs/Error";
 import AuthService from "../models/Auth.service";
 import { AUTH_TIMER } from "../libs/config";
 import path from "path";
+import { cookieSecurity } from "../libs/runtime";
 
 const memberController: T = {};
 
@@ -25,11 +26,11 @@ const pick = (body: any, keys: string[]): any =>
 
 //REACT
 
-memberController.getRestaurant = async (req: Request, res: Response) => {
+memberController.getSeller = async (req: Request, res: Response) => {
   try {
-    console.log("getRestaurant");
+    console.log("getSeller");
 
-    const result = await memberService.getRestaurant();
+    const result = await memberService.getSeller();
 
     res.status(HttpCode.CREATED).json(result);
   } catch (err) {
@@ -50,6 +51,7 @@ memberController.signup = async (req: Request, res: Response) => {
     res.cookie("accessToken", token, {
       maxAge: AUTH_TIMER * 3600 * 1000,
       httpOnly: false,
+      ...cookieSecurity(),
     });
 
     res.status(HttpCode.CREATED).json({ member: result, accessToken: token });
@@ -70,6 +72,7 @@ memberController.login = async (req: Request, res: Response) => {
     res.cookie("accessToken", token, {
       maxAge: AUTH_TIMER * 3600 * 1000,
       httpOnly: false, // ???
+      ...cookieSecurity(),
     });
 
     res.status(HttpCode.OK).json({ member: result, accessToken: token });
@@ -83,7 +86,7 @@ memberController.login = async (req: Request, res: Response) => {
 memberController.logout = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("logout");
-    res.cookie("accessToken", null, { maxAge: 0, httpOnly: true }); // reacts doesnt read. ???
+    res.cookie("accessToken", null, { maxAge: 0, httpOnly: true, ...cookieSecurity() }); // reacts doesnt read. ???
     res.status(HttpCode.OK).json({ logout: true });
   } catch (err) {
     if (err instanceof Errors) res.status(err.code).json(err);

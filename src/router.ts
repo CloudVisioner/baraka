@@ -10,7 +10,8 @@ const router = express.Router();
 // import {memberController} from './controller/member.controller'; then we import with {}
 
 // Member //
-router.get("/member/restaurant", memberController.getRestaurant);
+router.get("/member/seller", memberController.getSeller);
+router.get("/member/restaurant", memberController.getSeller); // old name, kept so a frontend that is not updated yet still works
 
 router.post("/member/login", memberController.login);
 
