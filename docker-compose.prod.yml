@@ -1,8 +1,9 @@
 # PRODUCTION for Baraka on the shared server: web (React build) + api (Express). No Mongo container: the database is MongoDB Atlas.
-# Lives in /opt/baraka. Always use the project name:  docker compose -p baraka -f docker-compose.prod.yml ...
+# Lives in /opt/baraka/deploy. Always run from that folder with the project name:
+#   docker compose -p baraka -f docker-compose.prod.yml ...
 # Secrets are NOT here: they are in /etc/baraka/backend.env (chmod 600, template: deploy/backend.env.template).
-# Images are built by GitHub Actions and only PULLED here. If the GHCR packages are private, log in once with
-# a separate docker config that belongs to Baraka only:  docker --config /etc/baraka/docker login ghcr.io
+# Images are built by GitHub Actions and only PULLED here. The GHCR packages are public, so there is nothing to log in to.
+# Full step-by-step runbook: DEPLOY.md
 name: baraka
 
 x-common: &common

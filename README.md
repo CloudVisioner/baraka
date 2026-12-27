@@ -139,7 +139,7 @@ yarn build         # tsc into dist/, then copies views, public files and seed im
 yarn start:prod    # node dist/server.js
 ```
 
-**Docker (how the live site runs).** Pushing to `master` runs [.github/workflows/publish.yml](./.github/workflows/publish.yml): it runs the tests against a throw-away MongoDB, then builds the image and pushes it to GitHub Container Registry (`ghcr.io/cloudvisioner/baraka-backend`; the storefront repo publishes `baraka-web`). The server never builds; it only pulls and restarts, using [docker-compose.prod.yml](./docker-compose.prod.yml) (project name `baraka`, web on `127.0.0.1:5200`, API on `127.0.0.1:5201`, uploads in a named volume):
+**Docker (how the live site runs).** Pushing to `master` runs [.github/workflows/publish.yml](./.github/workflows/publish.yml): it runs the tests against a throw-away MongoDB, then builds the image and pushes it to GitHub Container Registry (`ghcr.io/cloudvisioner/baraka-backend`; the storefront repo publishes `baraka-web`). The server never builds; it only pulls and restarts, using [docker-compose.prod.yml](./docker-compose.prod.yml) (runbook: [deploy/DEPLOY.md](./deploy/DEPLOY.md); project name `baraka`, web on `127.0.0.1:5200`, API on `127.0.0.1:5201`, uploads in a named volume):
 
 ```bash
 docker compose -p baraka -f docker-compose.prod.yml pull
